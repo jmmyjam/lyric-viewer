@@ -1,0 +1,7 @@
+services:
+  lyricglass:
+    build: .
+    container_name: lyricglass
+    restart: unless-stopped
+    ports:
+      - "8787:80"
