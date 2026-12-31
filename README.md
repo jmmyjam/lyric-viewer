@@ -1,4 +1,4 @@
-# LyricGlass
+# Lyric viewer
 
 A read-only web display for the music currently playing on your Spotify account. It shows the album art, song and artist, and lyrics from LRCLIB where available. Timestamped lyrics follow playback; plain lyrics are shown when no timing is available. It doesn't stream audio, modify playback, or connect to the car.
 
@@ -20,10 +20,10 @@ Port 8787 is an assumed available port; if occupied, edit the left-hand side of 
 ## Connect Spotify
 
 1. On a computer, visit https://developer.spotify.com/dashboard and create a Personal Web API app using your Spotify Premium account.
-2. In the app settings, add your site's **exact redirect URI**, shown inside LyricGlass. For example, if your site is `https://lyrics.example.com/`, register precisely that URL including its trailing slash. Select **Web API** and save.
+2. In the app settings, add your site's **exact redirect URI**, shown on the setup screen. For example, if your site is `https://lyrics.example.com/`, register precisely that URL including its trailing slash. Select **Web API** and save.
 3. Copy the app's **Client ID** (not the Client Secret) and either paste it in the website's setup form or place it between the quotes in `dist/config.js`. The latter pre-fills it on the Tesla so you do not have to type it there.
-4. Open the HTTPS website in the Tesla browser while parked, select Connect Spotify, and sign in to the same Spotify account used to play music in the car. Start playing a song in the car's normal Spotify app.
-5. The site follows the account's current music and displays available lyrics. The Spotify login and refresh token are stored locally in the browser. Each browser is authorized separately. Sign out from LyricGlass settings to clear its saved token.
+4. Open the HTTPS website in the Tesla browser while parked, select **Connect Spotify**, and sign in to the same Spotify account used to play music in the car. Start playing a song in the car's normal Spotify app.
+5. The site follows the account's current music and displays available lyrics. The Spotify login and refresh token are stored locally in the browser. Each browser is authorized separately. Use Disconnect in the site's settings to clear its saved token.
 
 ## Notes
 
@@ -31,7 +31,7 @@ Port 8787 is an assumed available port; if occupied, edit the left-hand side of 
 - You do not need a Spotify client secret: this uses Spotify's Authorization Code with PKCE flow.
 - The only requested OAuth scope is `user-read-currently-playing`.
 - Not every song has lyrics or synced lyrics on LRCLIB. Spotify's API and LRCLIB have quotas and availability limits. If playback is not reported by Spotify, play music on the same account and check that the app permits that account.
-- The website requires an internet connection to Spotify and LRCLIB. It does not use the ChatGPT service.
+- The website requires an internet connection to Spotify and LRCLIB.
 - To stop it: `docker compose down`.
 
 ### Documentation

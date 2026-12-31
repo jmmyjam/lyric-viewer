@@ -3,83 +3,88 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101419">
-  <meta name="description" content="A read-only lyrics companion for the Spotify track you're playing.">
-  <title>LyricGlass — Now playing</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta name="theme-color" content="#0e0e10">
+  <meta name="description" content="Lyrics for the song you're playing.">
+  <title>Lyrics</title>
+  <!-- Bump v= on every release: proxies and browsers can cache these files longer than this page, which mixes old and new versions. -->
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <div id="app">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-        <div class="brand-name">Lyric<span>Glass</span></div>
-      </div>
-      <div class="top-actions">
-        <div id="connection" class="connection"><span class="dot"></span><span id="connectionText">Not connected</span></div>
-        <button id="focus" class="icon-btn" aria-label="Toggle focus mode" title="Toggle focus mode" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5M4 15v5h5"/></svg>
-        </button>
-        <button id="settings" class="icon-btn" aria-label="Settings" title="Settings" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2.1 2.1m9.8 9.8L19 19M5 19l2.1-2.1m9.8-9.8L19 5"/></svg>
-        </button>
-      </div>
-    </header>
+    <div id="backdrop" class="backdrop" aria-hidden="true"></div>
     <main id="dashboard" class="dashboard">
-      <section class="player-panel" aria-label="Current track">
-        <div id="cover" class="album-cover"><img id="albumImage" alt="" hidden><div id="coverFallback" class="cover-fallback"><div class="disc"><div></div></div></div><div id="demoBadge" class="demo-badge">PREVIEW</div></div>
-        <div class="track-copy">
-          <div id="trackTitle" class="track-title">Midnight drive</div>
-          <div id="trackArtist" class="track-artist">LyricGlass demo</div>
-          <div class="timeline" aria-label="Track progress"><div id="progressFill"></div></div>
-          <div class="times"><span id="elapsed">0:32</span><span id="duration">3:24</span></div>
+      <section class="player" aria-label="Current track">
+        <div class="cover">
+          <img id="albumImage" alt="" hidden>
+          <div id="coverFallback" class="cover-fallback" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+          </div>
         </div>
-        <div id="trackFooter" class="track-footer">
-          <div class="source"><span class="audio-wave"><i></i><i></i><i></i></span><span id="playbackLabel">Preview only</span></div>
-          <a id="spotifyLink" class="spotify-link" target="_blank" rel="noopener noreferrer" hidden>Open in Spotify</a>
+        <div id="trackInfo" class="track">
+          <h1 id="trackTitle" class="track-title"></h1>
+          <p id="trackArtist" class="track-artist"></p>
+          <div class="timeline" aria-hidden="true"><div id="progressFill"></div></div>
+          <div class="times"><span id="elapsed">0:00</span><span id="duration">0:00</span></div>
+          <a id="spotifyLink" class="track-link" target="_blank" rel="noopener noreferrer" hidden>Open track</a>
         </div>
       </section>
-      <section class="lyrics-panel" aria-label="Lyrics">
-        <div class="lyrics-header">
-          <div><div class="eyebrow" id="lyricsSource">LYRICS</div><h1 id="lyricsHeading">Follow the words.</h1></div>
-          <div class="lyrics-options">
-            <div class="segmented" role="group" aria-label="Lyrics display">
-              <button id="syncMode" class="selected" aria-pressed="true">Sync</button>
-              <button id="allMode" aria-pressed="false">All</button>
+      <section class="lyrics" aria-label="Lyrics">
+        <div class="bar">
+          <div class="status">
+            <span id="connection" class="connection"><span class="dot"></span><span id="connectionText">Not connected</span></span>
+            <span id="lyricsNote" class="lyrics-note" hidden></span>
+          </div>
+          <div class="controls">
+            <div class="group" role="group" aria-label="Lyrics display">
+              <button id="syncMode" class="selected" aria-pressed="true">Synced</button>
+              <button id="allMode" aria-pressed="false">Full</button>
             </div>
-            <div class="text-controls" aria-label="Text size"><button id="smaller" aria-label="Decrease lyrics text size">A−</button><button id="larger" aria-label="Increase lyrics text size">A+</button></div>
+            <div class="group" role="group" aria-label="Text size">
+              <button id="smaller" class="size-small" aria-label="Decrease lyrics text size">A</button>
+              <button id="larger" class="size-large" aria-label="Increase lyrics text size">A</button>
+            </div>
+            <button id="focus" class="icon-btn" aria-label="Show lyrics only" title="Show lyrics only" aria-pressed="false" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5M4 15v5h5"/></svg>
+            </button>
+            <button id="settings" class="icon-btn" aria-label="Settings" title="Settings" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 8h9m6 0h1M4 16h1m6 0h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg>
+            </button>
           </div>
         </div>
         <div id="lyricsViewport" class="lyrics-viewport" tabindex="0" aria-label="Lyrics text"><div id="lyricsList" class="lyrics-list"></div></div>
         <div id="lyricsMessage" class="lyrics-message" hidden></div>
-        <div id="lyricsFooter" class="lyrics-footer"><span id="lyricsStatus">Sample lyrics</span><span>For parked or passenger use</span></div>
       </section>
     </main>
-    <section id="setup" class="setup-panel" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
-      <div class="setup-card">
-        <div class="setup-top"><div class="mini-brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div id="setupTag" class="setup-tag">WELCOME</div></div>
-        <h2 id="setupTitle">Your music.<br>Your lyrics.</h2>
-        <p class="setup-intro">Follow the song playing in Spotify, right from your cabin browser.</p>
+    <section id="setup" class="setup" role="dialog" aria-modal="true" aria-labelledby="setupTitle" hidden>
+      <div id="setupCard" class="setup-card" tabindex="-1">
+        <h2 id="setupTitle">Connect your music</h2>
+        <p id="setupIntro" class="setup-intro">Link your Spotify account once, and lyrics will follow whatever you play.</p>
         <div id="authError" class="error-banner" role="alert" hidden></div>
-        <div id="setupFields">
-          <label id="clientLabel" for="clientId">Spotify app Client ID</label>
-          <input id="clientId" placeholder="Paste your Client ID" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="clientHint">
-          <p id="clientHint" class="field-hint">Create a personal <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify developer app</a> and add this exact redirect URI:</p>
-          <div class="redirect-row"><code id="redirectUri"></code><button id="copyRedirect" class="copy-btn">Copy</button></div>
-          <button class="primary-btn" id="connect"><span>Connect Spotify</span></button>
-          <details class="setup-help"><summary>How to set up my Spotify app</summary><ol><li>Sign in to the Spotify Developer Dashboard with your Premium account.</li><li>Create a new app and select Web API.</li><li>Add the redirect URI shown above, save, and copy its Client ID.</li><li>Paste the Client ID above and connect with your Spotify account.</li></ol><p>No client secret is needed. The app only requests read access to your currently playing track.</p></details>
-        </div>
-        <div class="setup-bottom">
+        <ol class="steps">
+          <li>
+            <p>In the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify developer dashboard</a>, create an app and select Web API. This needs a Premium account.</p>
+          </li>
+          <li>
+            <p>Add this exact redirect URL to the app and save.</p>
+            <div class="redirect-row"><code id="redirectUri"></code><button id="copyRedirect" class="secondary-btn">Copy</button></div>
+          </li>
+          <li>
+            <label for="clientId">Paste the app’s Client ID</label>
+            <input id="clientId" placeholder="Client ID" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="clientHint">
+            <p id="clientHint" class="hint">Not the client secret. Access is limited to reading the current track.</p>
+          </li>
+        </ol>
+        <button class="primary-btn" id="connect"><span>Connect Spotify</span></button>
+        <div class="setup-actions">
           <button id="preview" class="secondary-btn">View demo</button>
           <button id="closeSetup" class="secondary-btn" hidden>Back to lyrics</button>
           <button id="disconnect" class="secondary-btn" hidden>Disconnect</button>
-          <span>Read-only connection</span>
         </div>
       </div>
     </section>
     <div id="toast" class="toast" role="status" hidden></div>
   </div>
-  <script src="config.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="config.js?v=2" defer></script>
+  <script src="app.js?v=2" defer></script>
 </body>
 </html>

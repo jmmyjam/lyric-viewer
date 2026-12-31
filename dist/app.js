@@ -8,7 +8,7 @@
   const write = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
   const remove = (key) => { try { localStorage.removeItem(key); } catch {} };
   const safeJSON = (val) => { try { return JSON.parse(val); } catch { return null; } };
-  let clientId = read(STORE.client, window.LYRICGLASS_CLIENT_ID || '');
+  let clientId = read(STORE.client, window.SPOTIFY_CLIENT_ID || '');
   let token = safeJSON(read(STORE.token));
   let playback = null, track = null, lineEls = [], lyricLines = [], lyricText = '', activeLine = -1;
   let mode = read(STORE.mode, 'sync') === 'all' ? 'all' : 'sync';
@@ -42,22 +42,30 @@
     $('authError').hidden = !msg;
   }
   function showSetup(msg = '') {
+    const opening = $('setup').hidden;
     $('setup').hidden = false;
-    $('setup').setAttribute('aria-modal', 'true');
     $('dashboard').inert = true;
     $('closeSetup').hidden = !(token || !$('settings').hidden);
     $('disconnect').hidden = !token;
-    $('preview').hidden = !!token;
-    $('setupTag').textContent = token ? 'SETTINGS' : 'GET STARTED';
+    $('preview').hidden = !$('closeSetup').hidden;
+    $('setupTitle').textContent = token ? 'Settings' : 'Connect your music';
+    $('setupIntro').hidden = !!msg;
+    $('setupIntro').textContent = token ? 'Your Spotify account is linked. Reconnect to switch accounts or use a different app.' : 'Link your Spotify account once, and lyrics will follow whatever you play.';
     $('connect').querySelector('span').textContent = token ? 'Reconnect Spotify' : 'Connect Spotify';
-    $('clientId').value = clientId;
+    // Polling can call this again while the dialog is open; don't wipe or unfocus what's being typed.
+    if (opening) {
+      $('clientId').value = clientId;
+      $('setupCard').focus();
+    }
     setupError(msg);
   }
   function hideSetup() {
+    const closing = !$('setup').hidden;
     $('setup').hidden = true;
     $('dashboard').inert = false;
     $('focus').hidden = false;
     $('settings').hidden = false;
+    if (closing) $('settings').focus({ focusVisible: false });
   }
   function formatTime(ms) {
     const seconds = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
@@ -165,12 +173,22 @@
     const strong = document.createElement('strong'); strong.textContent = title;
     const line = document.createElement('div'); line.textContent = description;
     $('lyricsMessage').append(strong, line);
+    $('lyricsNote').hidden = true;
+  }
+  function setBackdrop(image) {
+    if (!image) return $('backdrop').replaceChildren();
+    const next = new Image();
+    next.alt = '';
+    next.src = image;
+    $('backdrop').append(next);
+    // Older covers stay underneath until the new one has faded in, so the screen never flashes dark.
+    setTimeout(() => { while (next.previousSibling) next.previousSibling.remove(); }, 1400);
   }
   function setTrack(data) {
     track = data;
-    $('trackTitle').textContent = data ? data.name : 'Nothing playing';
-    $('trackArtist').textContent = data ? data.artists : 'Play a song on Spotify';
-    $('demoBadge').hidden = !isDemo;
+    $('trackInfo').hidden = !data;
+    $('trackTitle').textContent = data?.name || '';
+    $('trackArtist').textContent = data?.artists || '';
     const image = data && data.cover || '';
     const imageEl = $('albumImage');
     if (image !== currentCover) {
@@ -178,18 +196,16 @@
       imageEl.hidden = true;
       $('coverFallback').hidden = false;
       if (image) {
-        imageEl.onload = () => { if (currentCover === image) { imageEl.hidden = false; $('coverFallback').hidden = true; } };
-        imageEl.onerror = () => { imageEl.hidden = true; $('coverFallback').hidden = false; };
+        imageEl.onload = () => { if (currentCover === image) { imageEl.hidden = false; $('coverFallback').hidden = true; setBackdrop(image); } };
+        imageEl.onerror = () => { imageEl.hidden = true; $('coverFallback').hidden = false; setBackdrop(''); };
         imageEl.src = image;
         imageEl.alt = 'Album cover for ' + data.name;
-      } else imageEl.removeAttribute('src');
+      } else { imageEl.removeAttribute('src'); setBackdrop(''); }
     }
     const link = $('spotifyLink');
     link.hidden = !data?.url || isDemo;
     if (data?.url && /^https:\/\/open\.spotify\.com\//.test(data.url)) link.href = data.url;
     else { link.removeAttribute('href'); link.hidden = true; }
-    $('lyricsHeading').textContent = data && !isDemo ? 'Lyrics' : 'Follow the words.';
-    $('lyricsSource').textContent = isDemo ? 'LYRICS PREVIEW' : 'LYRICS';
   }
   function parseLrc(lrc) {
     if (typeof lrc !== 'string') return [];
@@ -237,11 +253,13 @@
     $('lyricsMessage').hidden = !!displayed.length;
     $('lyricsViewport').hidden = !displayed.length;
     if (!displayed.length) statusMessage('No lyrics available', 'Lyrics for this track could not be found.');
-    $('lyricsStatus').textContent = isDemo ? 'Original sample lyrics' : (lyricLines.length ? 'Synced lyrics · LRCLIB' : 'Unsynced lyrics · LRCLIB');
+    $('lyricsNote').textContent = 'These lyrics have no timing';
+    $('lyricsNote').hidden = !displayed.length || lyricKind === 'synced';
     setMode(mode, false);
   }
   function progressNow() {
     if (!playback) return 0;
+    if (isDemo) return (playback.progress + performance.now() - playback.received) % playback.duration;
     return Math.min(Math.max(0, playback.duration), Math.max(0, playback.progress + (playback.isPlaying ? performance.now() - playback.received : 0)));
   }
   function updateActive(force = false) {
@@ -276,7 +294,7 @@
   }
   function updateSize() {
     const focus = $('app').classList.contains('focus-mode');
-    const base = focus ? 'clamp(2.5rem,4.6vw,4.8rem)' : 'clamp(2rem,3.1vw,3.75rem)';
+    const base = focus ? 'clamp(2rem,4.8vw,5rem)' : 'clamp(1.75rem,3.3vw,3.75rem)';
     $('app').style.setProperty('--lyric-size', 'calc(' + base + ' * ' + size + ')');
     write(STORE.text, String(size));
     $('smaller').disabled = size <= .75;
@@ -286,27 +304,24 @@
   function startDemo() {
     clearLive();
     isDemo = true;
-    playback = {progress: 32000, received:performance.now(), duration:204000, isPlaying:false};
-    setTrack({name:'Midnight drive', artists:'LyricGlass demo', cover:'', url:''});
+    playback = {progress: 32000, received:performance.now(), duration:68000, isPlaying:true};
+    setTrack({name:'Midnight drive', artists:'Sample song', cover:'demo-cover.svg', url:''});
     setLyrics(demo);
-    $('playbackLabel').textContent = 'Preview only';
     connection('Demo');
     updateProgress();
   }
-  function setIdle(title = 'Nothing playing', description = 'Play a song on the Spotify account you connected.') {
+  function setIdle(title = 'Nothing playing', description = 'Play a song on the account you connected.') {
     if (lyricsAbort) lyricsAbort.abort();
     currentLyricsKey = ''; lyricsRetryAt = 0; lyricLines = []; lineEls = [];
     playback = null;
     setTrack(null);
-    $('playbackLabel').textContent = 'Waiting for Spotify';
-    $('lyricsStatus').textContent = 'Waiting for a track';
     statusMessage(title, description);
     updateProgress();
   }
   const norm = (str) => (str || '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   async function loadLyrics(data, key, signal) {
     if (lyricCache.has(key)) return lyricCache.get(key);
-    const headers = {'X-User-Agent':'LyricGlass v1.0 (' + location.origin + ')'};
+    const headers = {'X-User-Agent':'lyric-viewer v1.0 (' + location.origin + ')'};
     const q = new URLSearchParams({track_name:data.name,artist_name:data.artistNames[0],album_name:data.album,duration:String(Math.round(data.duration/1000))});
     let res = await fetch('https://lrclib.net/api/get?' + q, {headers, signal});
     let record = null;
@@ -337,22 +352,18 @@
     lyricsAbort = ctrl;
     const timeout = setTimeout(() => ctrl.abort(), 15000);
     lyricLines = []; lineEls = [];
-    $('lyricsStatus').textContent = 'Finding lyrics';
-    statusMessage('Finding lyrics…', 'Looking for a matching track in LRCLIB.');
+    statusMessage('Finding lyrics…', 'Looking for a match for this song.');
     try {
       const result = await loadLyrics(data,key,ctrl.signal);
       if (currentLyricsKey !== key || isDemo || lyricsAbort !== ctrl) return;
       if (!result) {
-        $('lyricsStatus').textContent = 'No lyrics found';
         statusMessage('Lyrics not found', 'This track is not in the lyrics database. The next song will be checked automatically.');
       } else if (result.instrumental) {
-        $('lyricsStatus').textContent = 'Instrumental · LRCLIB';
         statusMessage('Instrumental track', 'There are no lyrics for this song.');
       } else setLyrics(result.lines,result.plain);
     } catch (err) {
       if (currentLyricsKey === key && !isDemo && lyricsAbort === ctrl) {
         lyricsRetryAt = Date.now() + 60000;
-        $('lyricsStatus').textContent = 'Lyrics service unavailable';
         statusMessage('Lyrics temporarily unavailable', 'The lyrics service could not be reached. We’ll try again in about a minute.');
       }
     } finally { clearTimeout(timeout); }
@@ -367,7 +378,7 @@
       if (id !== generation) return;
       if (response.status === 429) {
         delay = Math.max(15000, (Number(response.headers.get('Retry-After')) || 30) * 1000);
-        connection('Waiting for Spotify','warn');
+        connection('Waiting to reconnect','warn');
         return;
       }
       if (response.status === 401 || response.status === 403) {
@@ -396,8 +407,7 @@
       const names = (item.artists || []).map(a => a.name).filter(Boolean);
       const nextTrack = {name:item.name || 'Unknown track',artists:names.join(', ') || 'Unknown artist',artistNames:names,album:item.album?.name || '',duration:playback.duration,cover:item.album?.images?.[0]?.url || '',url:item.external_urls?.spotify || '',key:item.id || item.uri || [item.name,names.join(','),item.duration_ms].join('|')};
       setTrack(nextTrack);
-      connection('Connected','online');
-      $('playbackLabel').textContent = data.is_playing ? 'Now playing on Spotify' : 'Paused on Spotify';
+      connection(data.is_playing ? 'Playing' : 'Paused','online');
       if (currentLyricsKey !== nextTrack.key || (lyricsRetryAt && Date.now() >= lyricsRetryAt)) {
         currentLyricsKey = nextTrack.key;
         fetchTrackLyrics(nextTrack,nextTrack.key);
@@ -408,7 +418,7 @@
       connection('Connection interrupted','warn');
       delay = 12000;
       if (!token?.refresh_token || /invalid_grant|expired|reconnect/i.test(error.message)) showSetup('Your Spotify session needs to be reconnected.');
-      else if (!track) statusMessage('Could not reach Spotify', 'Checking the connection again shortly.');
+      else if (!track) statusMessage('Could not reach your music', 'Checking the connection again shortly.');
     } finally {
       polling = false;
       if (id === generation && !isDemo) pollTimer = setTimeout(() => poll(id), document.hidden ? Math.max(delay, 20000) : delay);
@@ -417,7 +427,7 @@
   function startLive() {
     clearLive();
     isDemo = false;
-    setIdle('Ready for music', 'Start playing a song in Spotify. Your lyrics will appear here automatically.');
+    setIdle('Ready for music', 'Start playing a song and its lyrics will appear here.');
     hideSetup();
     connection('Connecting…');
     poll(generation);
@@ -431,6 +441,7 @@
   $('preview').addEventListener('click',()=>{ startDemo(); hideSetup(); });
   $('settings').addEventListener('click',()=>showSetup());
   $('closeSetup').addEventListener('click',hideSetup);
+  $('setup').addEventListener('keydown',e => { if (e.key === 'Escape' && !$('closeSetup').hidden) hideSetup(); });
   $('disconnect').addEventListener('click',() => {
     remove(STORE.token); token=null; clearLive(); startDemo(); showSetup(); notify('Spotify disconnected');
   });
