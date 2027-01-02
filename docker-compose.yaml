@@ -5,3 +5,11 @@ services:
     restart: unless-stopped
     ports:
       - "8787:80"
+    environment:
+      # Your Spotify app's Client ID (never the client secret). Leave empty to enter it on the site.
+      SPOTIFY_CLIENT_ID: ""
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
