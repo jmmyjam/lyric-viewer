@@ -2,9 +2,9 @@
 
 A read-only web display for the music currently playing on your Spotify account. It shows the album art, song and artist, and lyrics from LRCLIB where available. Timestamped lyrics follow playback; plain lyrics are shown when no timing is available. It doesn't stream audio, modify playback, or connect to the car.
 
-## Deploy on your NAS
+## Deploy on your PC
 
-1. Create a folder on your NAS containing only this `docker-compose.yaml`:
+1. Create a folder on your PC containing only this `docker-compose.yaml`:
 
    ```yaml
    services:
@@ -26,8 +26,8 @@ A read-only web display for the music currently playing on your Spotify account.
 
    Every push to `main` publishes a new image through GitHub Actions. To build from source instead, use the `docker-compose.yaml` in this repository with `docker compose up -d --build`.
 
-3. The container listens on NAS port **8787**. In your reverse proxy (e.g. Nginx Proxy Manager), create a proxy host for a subdomain you own and forward it to the NAS IP on port **8787** using HTTP. Enable a valid HTTPS certificate. Spotify requires HTTPS for a remote redirect URI.
-4. Confirm your new HTTPS URL loads from a device outside the NAS network (including the Tesla, if desired). Do not expose port 8787 directly to the internet; use HTTPS and firewall controls. Restrict access to your household or add an existing reverse-proxy authentication policy if desired.
+3. The container listens on PC port **8787**. In your reverse proxy (e.g. Nginx Proxy Manager), create a proxy host for a subdomain you own and forward it to the PC IP on port **8787** using HTTP. Enable a valid HTTPS certificate. Spotify requires HTTPS for a remote redirect URI.
+4. Confirm your new HTTPS URL loads from a device outside the PC network (including the Tesla, if desired). Do not expose port 8787 directly to the internet; use HTTPS and firewall controls. Restrict access to your household or add an existing reverse-proxy authentication policy if desired.
 
 Port 8787 is an assumed available port; if occupied, edit the left-hand side of `8787:80` in `docker-compose.yaml` and update your proxy.
 
@@ -50,6 +50,7 @@ Port 8787 is an assumed available port; if occupied, edit the left-hand side of 
 - To stop it: `docker compose down`.
 
 ### Documentation
+
 - Spotify Developer Dashboard: https://developer.spotify.com/dashboard
 - Spotify PKCE: https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow
 - Spotify Web API current playback: https://developer.spotify.com/documentation/web-api/reference/get-the-users-currently-playing-track
