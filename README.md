@@ -4,13 +4,27 @@ A read-only web display for the music currently playing on your Spotify account.
 
 ## Deploy on your NAS
 
-1. Extract this folder onto your NAS, for example in your Docker projects directory.
-2. Open SSH, enter the extracted folder, and run:
+1. Create a folder on your NAS containing only this `docker-compose.yaml`:
+
+   ```yaml
+   services:
+     lyricglass:
+       image: ghcr.io/jmmyjam/lyric-viewer:latest
+       container_name: lyricglass
+       restart: unless-stopped
+       ports:
+         - "8787:80"
+       environment:
+         SPOTIFY_CLIENT_ID: ""
+   ```
+
+2. Open SSH, enter that folder, and run this. Run it again to update after a new version is published:
 
    ```sh
-   docker compose up -d --build
-   docker compose ps
+   docker compose pull && docker compose up -d
    ```
+
+   Every push to `main` publishes a new image through GitHub Actions. To build from source instead, use the `docker-compose.yaml` in this repository with `docker compose up -d --build`.
 
 3. The container listens on NAS port **8787**. In your reverse proxy (e.g. Nginx Proxy Manager), create a proxy host for a subdomain you own and forward it to the NAS IP on port **8787** using HTTP. Enable a valid HTTPS certificate. Spotify requires HTTPS for a remote redirect URI.
 4. Confirm your new HTTPS URL loads from a device outside the NAS network (including the Tesla, if desired). Do not expose port 8787 directly to the internet; use HTTPS and firewall controls. Restrict access to your household or add an existing reverse-proxy authentication policy if desired.
@@ -32,7 +46,7 @@ Port 8787 is an assumed available port; if occupied, edit the left-hand side of 
 - The only requested OAuth scope is `user-read-currently-playing`.
 - Not every song has lyrics or synced lyrics on LRCLIB. Spotify's API and LRCLIB have quotas and availability limits. If playback is not reported by Spotify, play music on the same account and check that the app permits that account.
 - The website requires an internet connection to Spotify and LRCLIB.
-- The site's files are copied into the image, so after changing anything in `dist/` or `nginx.conf`, run `docker compose up -d --build`.
+- The site's files are copied into the image, so changes to `dist/` or `nginx.conf` only appear after a new image is published or built.
 - To stop it: `docker compose down`.
 
 ### Documentation
